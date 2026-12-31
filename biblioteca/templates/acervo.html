@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block conteudo %}
+<main>
+  <h1>Acervo</h1>
+  {% if novo %}<p class="aviso" role="status">Livro cadastrado com o código {{ novo }}.</p>{% endif %}
+  <div class="barra">
+    <form action="/acervo">
+      <label>Buscar por ISBN <input name="isbn" value="{{ isbn }}"></label>
+      <button>Buscar</button>
+    </form>
+    <a class="botao" href="/acervo/novo">Novo livro</a>
+  </div>
+  <table>
+    <thead><tr><th>Código</th><th>ISBN</th><th>Título</th><th>Autor</th><th>Ano</th><th>Seção</th></tr></thead>
+    <tbody>
+    {% for livro in livros %}
+      <tr><td>{{ livro.codigo }}</td><td>{{ livro.isbn }}</td><td>{{ livro.titulo }}</td><td>{{ livro.autor }}</td><td>{{ livro.ano }}</td><td>{{ livro.secao }}</td></tr>
+    {% else %}
+      <tr><td colspan="6">Nenhum livro encontrado.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</main>
+{% endblock %}

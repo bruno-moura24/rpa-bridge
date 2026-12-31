@@ -1,0 +1,73 @@
+name: rpa-bridge
+
+x-banco: &banco
+  BANCO_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@banco/${POSTGRES_DB}
+
+x-biblioteca: &biblioteca
+  BIBLIOTECA_USUARIO: ${BIBLIOTECA_USUARIO}
+  BIBLIOTECA_SENHA: ${BIBLIOTECA_SENHA}
+
+services:
+  banco:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - dados:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 2s
+      retries: 20
+
+  api:
+    build: { context: ., target: web }
+    restart: on-failure
+    command: uvicorn app.api:criar_do_ambiente --factory --host 0.0.0.0 --port 8000
+    environment:
+      <<: *banco
+      API_CHAVE: ${API_CHAVE}
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - capturas:/projeto/capturas
+    depends_on:
+      banco: { condition: service_healthy }
+
+  biblioteca:
+    build: { context: ., target: web }
+    command: uvicorn biblioteca.site:criar_do_ambiente --factory --host 0.0.0.0 --port 8001
+    environment:
+      <<: *biblioteca
+      BIBLIOTECA_TAXA_FALHA: ${BIBLIOTECA_TAXA_FALHA:-0}
+    ports:
+      - "127.0.0.1:8001:8001"
+
+  robo:
+    build: { context: ., target: robo }
+    restart: on-failure
+    environment:
+      <<: [*banco, *biblioteca]
+      BIBLIOTECA_URL: http://biblioteca:8001
+    volumes:
+      - capturas:/projeto/capturas
+    shm_size: 512mb
+    # Tempo para terminar o pedido atual antes de parar.
+    stop_grace_period: 60s
+    depends_on:
+      banco: { condition: service_healthy }
+      biblioteca: { condition: service_started }
+
+  testes:
+    profiles: [testes]
+    build: { context: ., target: testes }
+    environment:
+      <<: *banco
+    shm_size: 512mb
+    depends_on:
+      banco: { condition: service_healthy }
+
+volumes:
+  dados:
+  capturas:

@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block titulo %}Novo livro{% endblock %}
+{% block conteudo %}
+<main>
+  <h1>Novo livro</h1>
+  {% if erro %}<p class="erro" role="alert">{{ erro }}</p>{% endif %}
+  <form method="post" action="/acervo/novo">
+    <label>Título <input name="titulo" value="{{ livro.titulo }}"></label>
+    <label>Autor <input name="autor" value="{{ livro.autor }}"></label>
+    <div class="dupla">
+      <label>ISBN <input name="isbn" value="{{ livro.isbn }}"></label>
+      <label>Ano <input name="ano" inputmode="numeric" value="{{ livro.ano }}"></label>
+    </div>
+    <label>Seção
+      <select name="secao">
+        <option value="">Escolha</option>
+        {% for secao in secoes %}<option{% if secao == livro.secao %} selected{% endif %}>{{ secao }}</option>{% endfor %}
+      </select>
+    </label>
+    <button>Salvar</button>
+  </form>
+</main>
+{% endblock %}
