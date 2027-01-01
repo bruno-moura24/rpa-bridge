@@ -9,6 +9,7 @@ import secrets
 import time
 from pathlib import Path
 from typing import Annotated
+from urllib.parse import urlencode
 
 from fastapi import FastAPI, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
@@ -105,7 +106,8 @@ def criar_site(usuario: str, senha: str, falhas: Falhas | None = None) -> FastAP
         acervo.append(livro)
         if request.state.falha == "erro_depois_de_salvar":
             return pagina(request, "erro.html", 500)
-        return RedirectResponse(f"/acervo?isbn={livro['isbn']}&novo={livro['codigo']}", status_code=303)
+        busca = urlencode({"isbn": livro["isbn"], "novo": livro["codigo"]})
+        return RedirectResponse(f"/acervo?{busca}", status_code=303)
 
     return site
 
