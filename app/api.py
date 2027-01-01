@@ -1,8 +1,9 @@
 import secrets
 from contextlib import asynccontextmanager
+from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import Depends, FastAPI, HTTPException, Request, Response
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.responses import FileResponse
 from fastapi.security import APIKeyHeader
 from psycopg.rows import dict_row
@@ -14,6 +15,7 @@ from app.config import ConfigApi
 from app.livro import Livro
 
 cabecalho_chave = APIKeyHeader(name="X-API-Key", auto_error=False)
+Situacao = Literal["na_fila", "executando", "concluido", "falhou"]
 
 
 def criar_api(config: ConfigApi) -> FastAPI:
@@ -37,7 +39,7 @@ def criar_api(config: ConfigApi) -> FastAPI:
     api = FastAPI(
         title="rpa-bridge",
         description="Cadastra livros em um sistema que só funciona pela tela.",
-        version="1.0.0",
+        version="1.1.0",
         lifespan=ciclo_de_vida,
     )
 
@@ -57,6 +59,24 @@ def criar_api(config: ConfigApi) -> FastAPI:
             response.status_code = 200
         response.headers["Location"] = f"/pedidos/{pedido['id']}"
         return {"id": pedido["id"], "situacao": pedido["situacao"]}
+
+    @api.get("/pedidos", tags=["Pedidos"], dependencies=[Depends(exigir_chave)])
+    def listar(
+        situacao: Situacao | None = None,
+        limite: Annotated[int, Query(ge=1, le=100)] = 20,
+        conexao=Depends(usar_banco),
+    ):
+        """Pedidos mais recentes primeiro, com o erro da última tentativa."""
+        return conexao.execute(
+            """SELECT p.id, p.isbn, p.livro->>'titulo' AS titulo, p.situacao, p.tentativas,
+                      t.erro AS ultimo_erro, p.criado_em, p.finalizado_em
+               FROM pedidos p
+               LEFT JOIN tentativas t ON t.pedido_id = p.id AND t.numero = p.tentativas
+               WHERE %(situacao)s::text IS NULL OR p.situacao = %(situacao)s
+               ORDER BY p.criado_em DESC, p.id
+               LIMIT %(limite)s""",
+            {"situacao": situacao, "limite": limite},
+        ).fetchall()
 
     @api.get("/pedidos/{id}", tags=["Pedidos"], dependencies=[Depends(exigir_chave)])
     def consultar(id: UUID, conexao=Depends(usar_banco)):

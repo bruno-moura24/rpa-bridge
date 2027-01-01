@@ -22,7 +22,7 @@ flowchart LR
 
 1. A API valida o livro, coloca o pedido na fila e responde na hora com um identificador.
 2. O robô pega o pedido, entra no sistema, procura o ISBN e, se não encontrar, preenche o cadastro.
-3. O cliente consulta a situação, as tentativas e o print da tela de cada falha.
+3. O cliente consulta a situação, as tentativas e o print da tela de cada falha. Também pode listar os pedidos por situação, com o último erro de cada um.
 
 ## O que ele resolve
 
@@ -49,7 +49,8 @@ Depois:
 1. Abra http://localhost:8000/docs, clique em **Authorize** e use a chave `chave-de-exemplo`.
 2. Em `POST /livros`, clique em **Try it out** e envie o exemplo.
 3. Copie o `id` da resposta e consulte em `GET /pedidos/{id}`.
-4. Veja o livro em http://localhost:8001, com o usuário `robo` e a senha `biblioteca-local`.
+4. Liste todos em `GET /pedidos`. Com `situacao=falhou`, aparecem só os que falharam.
+5. Veja o livro em http://localhost:8001, com o usuário `robo` e a senha `biblioteca-local`.
 
 Para ver mais falhas, aumente `BIBLIOTECA_TAXA_FALHA` no `.env`. Para usar três robôs:
 
