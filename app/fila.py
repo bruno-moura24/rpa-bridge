@@ -105,14 +105,18 @@ def adiar(conexao: Connection, pedido: Pedido, erro: str, captura: str | None, e
 
 def calcular_espera(tentativa: int, base: float) -> float:
     """Dobra a cada falha, até o máximo. O sorteio evita que vários pedidos voltem no mesmo instante."""
-    return min(base * 2 ** (tentativa - 1), ESPERA_MAXIMA) * random.uniform(1, 1.25)
+    return min(base * 2 ** (tentativa - 1), ESPERA_MAXIMA) * random.uniform(1, 1.25)  # noqa: S311 - não é segredo
 
 
 def _encerrar(conexao, pedido, resultado, erro, captura, mudanca, valores) -> bool:
-    """Grava o fim da tentativa. Devolve False se o pedido já passou para outro worker."""
+    """Grava o fim da tentativa. Devolve False se o pedido já passou para outro worker.
+
+    `mudanca` é sempre um trecho fixo deste arquivo. Os valores vão separados, como parâmetros.
+    """
     with conexao.transaction():
         mudou = conexao.execute(
-            f"UPDATE pedidos SET {mudanca}, prazo = NULL WHERE id = %s AND situacao = 'executando' AND tentativas = %s",
+            f"UPDATE pedidos SET {mudanca}, prazo = NULL"  # noqa: S608
+            " WHERE id = %s AND situacao = 'executando' AND tentativas = %s",
             (*valores, pedido.id, pedido.tentativa),
         ).rowcount
         if not mudou:

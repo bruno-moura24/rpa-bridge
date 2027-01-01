@@ -6,6 +6,7 @@ from uuid import UUID
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.responses import FileResponse
 from fastapi.security import APIKeyHeader
+from psycopg import Connection
 from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool
 
@@ -28,13 +29,15 @@ def criar_api(config: ConfigApi) -> FastAPI:
             api.state.conexoes = conexoes
             yield
 
-    def exigir_chave(chave: str | None = Depends(cabecalho_chave)) -> None:
+    def exigir_chave(chave: Annotated[str | None, Depends(cabecalho_chave)]) -> None:
         if not chave or not secrets.compare_digest(chave.encode(), config.api_chave.encode()):
             raise HTTPException(401, "Chave de acesso ausente ou inválida.")
 
     def usar_banco(request: Request):
         with request.app.state.conexoes.connection() as conexao:
             yield conexao
+
+    Conexao = Annotated[Connection, Depends(usar_banco)]
 
     api = FastAPI(
         title="rpa-bridge",
@@ -44,12 +47,12 @@ def criar_api(config: ConfigApi) -> FastAPI:
     )
 
     @api.get("/saude", tags=["Serviço"])
-    def saude(conexao=Depends(usar_banco)):
+    def saude(conexao: Conexao):
         conexao.execute("SELECT 1")
         return {"situacao": "ok"}
 
     @api.post("/livros", status_code=202, tags=["Pedidos"], dependencies=[Depends(exigir_chave)])
-    def pedir_cadastro(livro: Livro, response: Response, conexao=Depends(usar_banco)):
+    def pedir_cadastro(livro: Livro, response: Response, conexao: Conexao):
         """Coloca o cadastro na fila. Repetir o mesmo livro devolve o pedido que já existe."""
         dados = livro.model_dump()
         pedido, novo = fila.enfileirar(conexao, dados)
@@ -62,9 +65,9 @@ def criar_api(config: ConfigApi) -> FastAPI:
 
     @api.get("/pedidos", tags=["Pedidos"], dependencies=[Depends(exigir_chave)])
     def listar(
+        conexao: Conexao,
         situacao: Situacao | None = None,
         limite: Annotated[int, Query(ge=1, le=100)] = 20,
-        conexao=Depends(usar_banco),
     ):
         """Pedidos mais recentes primeiro, com o erro da última tentativa."""
         return conexao.execute(
@@ -79,7 +82,7 @@ def criar_api(config: ConfigApi) -> FastAPI:
         ).fetchall()
 
     @api.get("/pedidos/{id}", tags=["Pedidos"], dependencies=[Depends(exigir_chave)])
-    def consultar(id: UUID, conexao=Depends(usar_banco)):
+    def consultar(id: UUID, conexao: Conexao):
         pedido = conexao.execute("SELECT * FROM pedidos WHERE id = %s", (id,)).fetchone()
         if not pedido:
             raise HTTPException(404, "Pedido não encontrado.")
@@ -109,7 +112,7 @@ def criar_api(config: ConfigApi) -> FastAPI:
         }
 
     @api.get("/pedidos/{id}/tentativas/{numero}/captura", tags=["Pedidos"], dependencies=[Depends(exigir_chave)])
-    def ver_captura(id: UUID, numero: int, conexao=Depends(usar_banco)):
+    def ver_captura(id: UUID, numero: int, conexao: Conexao):
         """Print da tela no momento da falha."""
         tentativa = conexao.execute(
             "SELECT captura FROM tentativas WHERE pedido_id = %s AND numero = %s", (id, numero)

@@ -26,7 +26,7 @@ def executar_um(conexao: psycopg.Connection, robo: Robo, config: ConfigRobo) -> 
     captura = config.capturas / f"{pedido.id}-{pedido.tentativa}.png"
     try:
         cadastro = robo.cadastrar(pedido.livro, captura)
-    except Exception as erro:
+    except Exception as erro:  # noqa: BLE001 - qualquer falha precisa ficar registrada no pedido
         definitiva = isinstance(erro, FalhaDefinitiva)
         nome_captura = captura.name if captura.is_file() else None
         if definitiva or pedido.ultima_tentativa:

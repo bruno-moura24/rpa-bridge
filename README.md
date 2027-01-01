@@ -77,6 +77,21 @@ biblioteca/      sistema fictício, com falhas propositais
 tests/           testes automatizados
 ```
 
+## Contribuir
+
+Veja [como contribuir](CONTRIBUTING.md) e [como avisar sobre uma falha de segurança](SECURITY.md).
+
+## In English
+
+rpa-bridge is an HTTP API for a system that has no API. You send a request, and a robot fills in the form on the screen, as a person would.
+
+- **API** (FastAPI): validates the book, queues the request and answers right away with an id.
+- **Queue** (PostgreSQL): several robots share it without taking the same request.
+- **Robot** (Playwright): looks for the book before registering it, so a retry does not duplicate it.
+- **Retries:** if the system is down, it waits and tries again. If the data is refused, it stops and explains why.
+
+To run it, you only need Docker: use the commands in [Como rodar](#como-rodar), then open http://localhost:8000/docs and authorize with `chave-de-exemplo`. Messages and documentation are in Portuguese, and [contributions in English](CONTRIBUTING.md#contributing) are welcome.
+
 ---
 
 Projeto de estudo. A biblioteca, os livros e as pessoas são fictícios.

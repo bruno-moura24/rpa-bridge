@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Self
 from urllib.parse import urlparse
 
 from playwright.sync_api import Browser, Error, Page, Playwright, Response, TimeoutError, sync_playwright
@@ -30,7 +31,7 @@ class Robo:
         self._playwright: Playwright | None = None
         self._navegador: Browser | None = None
 
-    def __enter__(self) -> "Robo":
+    def __enter__(self) -> Self:
         self._playwright = sync_playwright().start()
         return self
 

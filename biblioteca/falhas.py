@@ -18,6 +18,6 @@ class Falhas:
     def proxima(self, momento: str) -> str | None:
         if self.roteiro and self.roteiro[0][0] == momento:
             return self.roteiro.pop(0)[1]
-        if random.random() < self.taxa:
-            return random.choice(POSSIVEIS[momento])
+        if random.random() < self.taxa:  # noqa: S311 - não é segredo
+            return random.choice(POSSIVEIS[momento])  # noqa: S311 - não é segredo
         return None

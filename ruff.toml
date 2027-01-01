@@ -1,0 +1,10 @@
+target-version = "py312"
+line-length = 120
+
+[lint]
+extend-select = ["E501", "S", "UP"]
+# O Docker no Windows marca todo arquivo como executável.
+ignore = ["EXE002"]
+
+[lint.per-file-ignores]
+"tests/*" = ["S"]
