@@ -1,6 +1,7 @@
 # rpa-bridge
 
 [![Testes](https://github.com/bruno-moura24/rpa-bridge/actions/workflows/testes.yml/badge.svg)](https://github.com/bruno-moura24/rpa-bridge/actions/workflows/testes.yml)
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/19127/badge)](https://www.bestpractices.dev/projects/19127)
 
 Uma API para um sistema que não tem API. Você envia um pedido por HTTP, e um robô faz o cadastro pela tela.
 
