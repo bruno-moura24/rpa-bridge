@@ -37,6 +37,7 @@ def criar_api(config: ConfigApi) -> FastAPI:
     api = FastAPI(
         title="rpa-bridge",
         description="Cadastra livros em um sistema que só funciona pela tela.",
+        version="1.0.0",
         lifespan=ciclo_de_vida,
     )
 
